@@ -7,4 +7,4 @@
 - [x] M5 Seeded mine, checkpoints, and combat
 - [x] M6 Village, friendships, quests, and restoration
 - [x] M7 Audio, effects, settings, tutorials, and save slots
-- [ ] M8 Docs, license, CI, and release verification
+- [x] M8 Docs, license, CI, and release verification

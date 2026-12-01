@@ -1,8 +1,9 @@
 # Bramble Hollow
 
-- Use Phaser 3, Vite, and TypeScript. Capacitor wraps the Vite build for Android. Use Node.js 22 and commit package-lock.json when dependencies change.
-- Keep features small and incremental. Reuse the shared scene and systems. Put map and item definitions in src/data, gameplay and persistence in src/systems, and scene behavior in src/scenes.
-- Keep the game playable in landscape with simultaneous touch movement and action. Desktop keyboard controls are a secondary input.
-- Use original colored placeholders or documented CC0 assets. Do not use Stardew Valley assets.
-- Keep localStorage saves compatible. Version and migrate saves if their format changes.
-- Verify changes with npm run build. Generate and build Android through GitHub Actions using JDK 17 and the Android SDK. Do not run Android builds in the Cloud workspace.
+- Use Phaser 3, Vite, strict TypeScript, and Vitest. The local Node version is 22 and GitHub Actions uses Node 20. Commit package-lock.json when dependencies change.
+- Keep changes incremental. Keep data tables in src/data, pure rules in src/systems, rendering in src/scenes and src/entities, touch UI in src/ui, shared helpers in src/util, and tests in tests.
+- Keep touch and keyboard paths equivalent. Test simultaneous touch movement and action, landscape fit, and menus at a narrow viewport when changing controls or overlays.
+- Generate game art with code and audio with WebAudio. Use the existing 16×16 tile grid and palette. Keep gameplay free of remote runtime dependencies.
+- Treat local saves as persistent data. Validate fields, keep migrations, and cover schema changes with tests. Pass storage through the save API.
+- Run npm run typecheck, npm run test, and npm run build before committing a milestone. Use PROGRESS.md to track milestones.
+- Build and sync Android only in GitHub Actions with JDK 17 and the Android SDK. The local build:android script emits the web bundle with relative paths.

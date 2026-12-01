@@ -1,11 +1,11 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'game.bramblehollow.app',
+  appId: 'com.forlorinna.bramblehollow',
   appName: 'Bramble Hollow',
   webDir: 'dist',
-  backgroundColor: '#101921',
-  android: { backgroundColor: '#101921' },
+  backgroundColor: '#121e26',
+  android: { backgroundColor: '#121e26' },
 }
 
 export default config
