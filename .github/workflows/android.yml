@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -28,58 +32,27 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       - run: npm run build:android
-      - name: Generate and sync the Android project
-        run: |
-          if [ ! -d android ]; then
-            npx cap add android
-          fi
-          npx cap sync android
-          chmod +x android/gradlew
-      - name: Set the landscape orientation and generate app artwork
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          from xml.dom import minidom
-
-          android_ns = "http://schemas.android.com/apk/res/android"
-          native = Path("android/app/src/main")
-          manifest_path = native / "AndroidManifest.xml"
-          manifest = minidom.parse(str(manifest_path))
-          app = manifest.getElementsByTagName("application")[0]
-          activity = next(node for node in app.getElementsByTagName("activity")
-                          if node.getAttributeNS(android_ns, "name").endswith(".MainActivity"))
-          activity.setAttributeNS(android_ns, "android:screenOrientation", "sensorLandscape")
-          for name in ("icon", "roundIcon"):
-              app.setAttributeNS(android_ns, f"android:{name}", "@drawable/bramble_launcher")
-          manifest_path.write_bytes(manifest.toxml(encoding="utf-8"))
-
-          drawable = native / "res/drawable"
-          drawable.mkdir(parents=True, exist_ok=True)
-          (drawable / "bramble_launcher.xml").write_text("""<vector
-              xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="96dp" android:height="96dp"
-              android:viewportWidth="32" android:viewportHeight="32">
-              <path android:fillColor="#263D37" android:pathData="M0,0h32v32h-32z" />
-              <path android:fillColor="#8FAE70" android:pathData="M15,16h2v8h-2z M8,12h4v2h3v4h-4v-2h-3z M21,9h4v5h-3v2h-5v-3h4z" />
-              <path android:fillColor="#EDBD78" android:pathData="M7,24h18v3h-18z M11,22h11v2h-11z" />
-          </vector>
-          """, encoding="utf-8")
-
-          styles = native / "res/values/styles.xml"
-          styles.write_text(styles.read_text(encoding="utf-8").replace(
-              '<item name="android:background">@drawable/splash</item>',
-              '<item name="android:background">#121E26</item>\n'
-              '        <item name="windowSplashScreenBackground">#121E26</item>\n'
-              '        <item name="windowSplashScreenAnimatedIcon">@drawable/bramble_launcher</item>',
-          ), encoding="utf-8")
-          PY
+      - run: npx cap sync android
       - name: Assemble the debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug --no-daemon -PversionCodeOverride="$GITHUB_RUN_NUMBER"
+      - name: Name the APK for download
+        id: package
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk bramble-hollow.apk
+      - name: Publish the permanent APK download
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Bramble Hollow - latest build" --notes "Latest build" --latest=false --target main
+          gh release upload latest bramble-hollow.apk --clobber
+          gh release edit latest --notes "Built from commit ${SHORT_SHA} (run ${GITHUB_RUN_NUMBER})"
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         with:
           name: bramble-hollow-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: bramble-hollow.apk
           if-no-files-found: error
       - name: Attach APK to the tagged release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -88,3 +61,5 @@ jobs:
           files: android/app/build/outputs/apk/debug/app-debug.apk
           fail_on_unmatched_files: true
           generate_release_notes: true
+      - name: Add the permanent APK link to the job summary
+        run: echo '[Download Android APK](https://github.com/forlorinna/sinny/releases/download/latest/bramble-hollow.apk)' >> "$GITHUB_STEP_SUMMARY"

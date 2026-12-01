@@ -26,7 +26,7 @@ body { display: grid; place-items: center; min-height: 100dvh; }
 #game canvas { display: block; image-rendering: pixelated; }
 #interface { pointer-events: none; font-size: clamp(11px, 2.2cqw, 22px); }
 button, input { font: inherit; }
-button {
+button, .title-download {
   pointer-events: auto;
   touch-action: manipulation;
   cursor: pointer;
@@ -39,8 +39,10 @@ button {
   min-height: 2.4em;
   font-weight: 650;
 }
-button:hover, button:focus-visible { background: #49634c; outline: 2px solid var(--gold); outline-offset: -2px; }
-button:active { transform: translateY(1px); }
+button:hover, button:focus-visible,
+.title-download:hover, .title-download:focus-visible { background: #49634c; outline: 2px solid var(--gold); outline-offset: -2px; }
+button:active, .title-download:active { transform: translateY(1px); }
+.title-download { display: grid; place-items: center; text-align: center; text-decoration: none; }
 button:disabled { cursor: default; opacity: .56; }
 button.primary { background: #e4b472; color: #272c24; border-color: #f5ce90; }
 .hud { position: absolute; inset: 2.5% 2.5% auto; display: flex; justify-content: space-between; gap: .5em; align-items: start; }

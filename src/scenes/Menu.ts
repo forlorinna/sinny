@@ -1,10 +1,13 @@
 import Phaser from 'phaser'
+import { Capacitor } from '@capacitor/core'
 import { WORLD_SCENES } from './World'
 import { audio } from '../systems/audio'
 import { calendar } from '../systems/time'
 import { newGame, readSlot, SLOTS, writeSave, type GameState, type Slot } from '../systems/save'
 import { browserStorage } from '../util/storage'
 import { button, element, ui } from '../ui/interface'
+
+const ANDROID_DOWNLOAD = 'https://github.com/forlorinna/sinny/releases/download/latest/bramble-hollow.apk'
 
 export class Menu extends Phaser.Scene {
   constructor() { super('Menu') }
@@ -27,6 +30,13 @@ export class Menu extends Phaser.Scene {
     const newGameButton = button('New Game', () => this.chooseSlot(true), canResume ? '' : 'primary')
     if (canResume) options.append(resume, newGameButton)
     else options.append(newGameButton, button('Continue', () => this.chooseSlot(false)))
+    if (!Capacitor.isNativePlatform()) {
+      const download = element('a', 'title-download', 'Download Android APK')
+      download.href = ANDROID_DOWNLOAD
+      download.target = '_blank'
+      download.rel = 'noopener noreferrer'
+      options.append(download)
+    }
     options.append(button('Settings', () => ui.settingsPanel(() => this.render())))
     ui.panel('Bramble Hollow', 'Grow a farm in a valley worth restoring.', options, 'title-panel')
   }

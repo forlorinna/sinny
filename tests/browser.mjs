@@ -7,17 +7,19 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader'],
 })
 const slotKey = 'bramble-hollow:slot:1'
+const androidDownload = 'https://github.com/forlorinna/sinny/releases/download/latest/bramble-hollow.apk'
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const initial = (place, x, y, extra = {}) => ({
   version: 2, seed: 123, place, position: { x, y }, ...extra,
 })
 
-async function scenario(name, check, state, viewport = { width: 640, height: 360 }) {
+async function scenario(name, check, state, viewport = { width: 640, height: 360 }, native = false) {
   const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true })
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   try {
+    if (native) await page.addInitScript(() => { window.androidBridge = {} })
     if (state) {
       await page.addInitScript(({ key, data }) => {
         if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(data))
@@ -49,6 +51,19 @@ async function multitouchAction(page, context) {
 }
 
 try {
+  await scenario('the web menu opens the APK link in a new tab at 360 × 640', async (page, context) => {
+    await context.route(androidDownload, route => route.fulfill({ body: 'APK download' }))
+    const download = page.getByRole('link', { name: 'Download Android APK' })
+    await expect(download).toHaveAttribute('href', androidDownload)
+    const [tab] = await Promise.all([context.waitForEvent('page'), download.tap()])
+    await tab.waitForURL(androidDownload)
+  }, undefined, { width: 360, height: 640 })
+
+  await scenario('the APK link is hidden when Capacitor detects Android', async page => {
+    await expect(button(page, 'New Game')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Download Android APK' })).toHaveCount(0)
+  }, undefined, undefined, true)
+
   await scenario('touch joystick, simultaneous action, farming, and save / continue', async (page, context) => {
     await button(page, 'New Game').tap()
     await page.getByRole('button', { name: 'Start farm', exact: true }).first().tap()

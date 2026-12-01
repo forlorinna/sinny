@@ -1,5 +1,16 @@
 # Bramble Hollow
 
+## Download Android APK
+
+**[Download Bramble Hollow for Android](https://github.com/forlorinna/sinny/releases/download/latest/bramble-hollow.apk)**
+
+1. Open the link on your Android phone.
+2. If Android prompts you, open Settings and allow **Install unknown apps** for the browser you used.
+3. Open the downloaded `bramble-hollow.apk` and tap **Install**.
+4. To update, repeat these steps with a newer build. Android installs it over an older build signed with the same key and keeps your saves.
+
+The link becomes available after the first successful Android workflow run on `main`. If you installed an APK signed with a different key, Android requires you to uninstall that APK first. Uninstalling removes its local saves.
+
 Bramble Hollow is an original top-down farming and mining RPG built with Phaser 3, Vite, and TypeScript. Grow crops through four seasons, explore 15 mine floors, and help the village restore its square. The game uses procedural pixel art and synthesized WebAudio. Once loaded, play and saves stay local to the browser or Android app.
 
 ## Play
@@ -54,8 +65,9 @@ Set `BRAMBLE_URL` to test another dev or preview URL. The browser smoke suite pl
 ## GitHub Pages and Android
 
 - In **Settings → Pages**, select **GitHub Actions** as the build source. The [Pages workflow](.github/workflows/pages.yml) runs on pushes to `main` or manual dispatch and builds with `VITE_BASE=/sinny/`. After deployment, the game is available at [forlorinna.github.io/sinny](https://forlorinna.github.io/sinny/).
-- Run the [Android workflow](.github/workflows/android.yml) in the **Actions** tab or push to `main`. It generates a Capacitor Android project with app ID `com.forlorinna.bramblehollow`, builds with JDK 17 and Android SDK 34, and uploads **bramble-hollow-debug-apk**. Download the artifact, unzip it, and install `app-debug.apk` on your Android device.
-- Push a tag such as `v1.0.0` to attach the debug APK to the matching GitHub Release. These are debug-signed builds for direct installation.
+- The [Android workflow](.github/workflows/android.yml) syncs the checked-in Capacitor project and builds with JDK 17 and Android SDK 34. Push to `main` or run the workflow manually to replace the APK on the fixed `latest` release. Use `main` for public builds. Each run also uploads **bramble-hollow-debug-apk** as a workflow artifact.
+- Push a tag such as `v1.0.0` to attach the debug APK to that GitHub Release. The native build uses the workflow run number for `versionCode` and names the build `0.1.<run number>`.
+- The checked-in `android/app/debug.keystore` is a public **debug-only** signing key for direct installation. Keep it stable so updates work. For a Play Store release, use a separate production signing key.
 
 ## Architecture
 

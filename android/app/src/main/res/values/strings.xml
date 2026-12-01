@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bramble Hollow</string>
+    <string name="title_activity_main">Bramble Hollow</string>
+    <string name="package_name">com.forlorinna.bramblehollow</string>
+    <string name="custom_url_scheme">com.forlorinna.bramblehollow</string>
+</resources>
