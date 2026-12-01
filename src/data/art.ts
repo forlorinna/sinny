@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import { Tile, TILE } from './maps'
+import { ENEMIES, type EnemyId } from './enemies'
 import { CROP_IDS, cropData } from './crops'
 import { random } from '../util/random'
 
@@ -113,6 +114,60 @@ export function buildArt(scene: Phaser.Scene) {
     }
     box('#654a47', 34, 27, 13, 17); box('#59674a', 36, 29, 9, 14)
     box('#f1c981', 42, 36, 2, 2); box('#d1a779', 32, 44, 17, 2)
+  })
+
+  texture(scene, 'mineDoor', 61, 48, (_ctx, box) => {
+    for (let y = 3; y < 47; y++) {
+      const inset = Math.max(0, 17 - (y - 3))
+      box(y % 6 === 2 ? '#4c5960' : '#687674', inset, y, 61 - inset * 2, 1)
+    }
+    box('#23303b', 20, 20, 21, 23); box('#332a31', 22, 24, 17, 19)
+    box('#8b6b50', 18, 19, 4, 26); box('#8b6b50', 39, 19, 4, 26)
+    box('#c69b63', 17, 17, 27, 5); box('#ddba76', 18, 17, 25, 1)
+    box('#ebbe72', 13, 28, 3, 5); box('#ebbe72', 46, 28, 3, 5)
+  })
+  for (const name of ['mineExit', 'ladder']) {
+    texture(scene, name, 16, 16, (_ctx, box) => {
+      box('#182630', 1, 2, 14, 13)
+      box('#ab855a', 3, 2, 2, 12); box('#ab855a', 11, 2, 2, 12)
+      for (let y = 3; y <= 12; y += 4) box('#edc788', 5, y, 6, 1)
+    })
+  }
+  for (const [mineral, color] of Object.entries({ stone: '#79878b', copper: '#d58f65', iron: '#a7bad0', goldOre: '#f3c36c' })) {
+    for (const cracked of [0, 1]) {
+      texture(scene, `rock-${mineral}-${cracked}`, 16, 16, (_ctx, box) => {
+        box('#263640', 2, 10, 12, 5); box('#58646c', 2, 6, 12, 7)
+        box('#879294', 5, 3, 7, 8); box('#879294', 3, 6, 10, 3)
+        box(color, 5, 6, 3, 2); box(color, 10, 8, 3, 3); box(color, 7, 4, 2, 1)
+        if (cracked) { box('#2f3a42', 8, 5, 1, 4); box('#2f3a42', 7, 9, 1, 4) }
+      })
+    }
+  }
+  for (const kind of Object.keys(ENEMIES) as EnemyId[]) {
+    texture(scene, kind, 16, 16, (_ctx, box) => {
+      const color = ENEMIES[kind].color
+      box('#1f2b37', 2, 12, 12, 3)
+      if (kind === 'slime') {
+        box(color, 2, 8, 12, 5); box(color, 4, 5, 8, 3)
+        box('#b2c788', 5, 5, 5, 1); box('#3a594c', 5, 9, 1, 2); box('#3a594c', 10, 9, 1, 2)
+      } else if (kind === 'bat') {
+        box(color, 1, 4, 4, 5); box(color, 11, 4, 4, 5); box(color, 5, 6, 6, 6)
+        box('#514663', 5, 4, 2, 3); box('#514663', 9, 4, 2, 3)
+        box('#eec788', 6, 8, 1, 1); box('#eec788', 9, 8, 1, 1)
+      } else {
+        box('#6c5f68', 4, 3, 8, 9); box('#a18a82', 5, 4, 6, 3)
+        box(color, 1, 9, 4, 4); box(color, 11, 9, 4, 4)
+        box('#edc294', 5, 10, 2, 1); box('#edc294', 9, 10, 2, 1)
+      }
+    })
+  }
+  texture(scene, 'mine-light', 768, 432, (ctx) => {
+    const glow = ctx.createRadialGradient(384, 216, 27, 384, 216, 118)
+    glow.addColorStop(0, 'rgba(14,19,39,.02)')
+    glow.addColorStop(.35, 'rgba(14,19,39,.25)')
+    glow.addColorStop(1, 'rgba(14,19,39,.88)')
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 0, 768, 432)
   })
 
   texture(scene, 'shipping', 20, 19, (_ctx, box) => {

@@ -2,6 +2,7 @@ import { SPAWN, type Place, type Point } from '../data/maps'
 import { dawn, PASS_OUT, WAKE, type Clock } from './time'
 import { integer, record } from './validation'
 import { freshEquipment, freshFarm, readEquipment, readFarm, type Equipment, type Farm } from './farming'
+import { freshMine, readMine, type Mine } from './mine'
 import { freshWallet, readWallet, type Wallet } from './economy'
 import { addItem, createBag, readBag, type Bag } from './inventory'
 
@@ -17,6 +18,7 @@ export type GameState = {
   gear: Equipment
   bag: Bag
   wallet: Wallet
+  mine: Mine
 }
 
 export const SAVE_KEY = 'bramble-hollow:rpg'
@@ -28,7 +30,7 @@ export function newGame(seed: number): GameState {
   addItem(bag, 'seed:sweetpea', 4)
   return {
     version: 1, seed, place: 'farm', position: { ...SPAWN }, clock: dawn(seed), energy: 100,
-    farm: freshFarm(), gear: freshEquipment(), bag, wallet: freshWallet(),
+    farm: freshFarm(), gear: freshEquipment(), bag, wallet: freshWallet(), mine: freshMine(),
   }
 }
 
@@ -39,7 +41,7 @@ export function readSave(storage: Pick<Storage, 'getItem'>): GameState | null {
     const data = JSON.parse(raw) as Partial<GameState>
     if (data.version !== 1 || !Number.isSafeInteger(data.seed)) return null
     const state = newGame(data.seed!)
-    if (data.place === 'house') state.place = 'house'
+    if (data.place === 'house' || data.place === 'mine') state.place = data.place
     if (Number.isSafeInteger(data.position?.x) && Number.isSafeInteger(data.position?.y)) {
       state.position = data.position!
     }
@@ -53,6 +55,7 @@ export function readSave(storage: Pick<Storage, 'getItem'>): GameState | null {
     state.gear = readEquipment(data.gear)
     state.bag = readBag(data.bag) ?? state.bag
     state.wallet = readWallet(data.wallet)
+    state.mine = readMine(data.mine)
     return state
   } catch {
     return null

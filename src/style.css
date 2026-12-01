@@ -80,3 +80,4 @@ button.primary { background: #e4b472; color: #272c24; border-color: #f5ce90; }
 .shop-row > div { flex: 1; }
 .shop-row p { margin: .15em 0; color: var(--muted); font-size: .82em; }
 .shop-row button { white-space: nowrap; font-size: .86em; }
+.life { color: #efaea2; }

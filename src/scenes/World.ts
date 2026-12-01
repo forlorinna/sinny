@@ -7,6 +7,8 @@ import { CAPACITY, TOOL_NAMES, TOOLS } from '../data/tools'
 import { fieldAction, ready } from '../systems/farming'
 import { shippingPanel, smithPanel, storePanel } from '../ui/economy'
 import { bagPanel } from '../ui/bag'
+import { FINAL_FLOOR, enterFloor, floorState, generateFloor, minePassOut, mineRock, type Floor } from '../systems/mine'
+import { MineActors } from '../entities/mineActors'
 import { Player } from '../entities/player'
 import { writeSave, type GameState } from '../systems/save'
 import { button, element, ui } from '../ui/interface'
@@ -23,6 +25,12 @@ export class World extends Phaser.Scene {
   private clockText = element('div')
   private energyText = element('span')
   private energy = element('meter')
+  private health = element('meter')
+  private healthText = element('span')
+  private mineFloor?: Floor
+  private mineActors?: MineActors
+  private light?: Phaser.GameObjects.Image
+  private arrivalNote = ''
   private elapsed = 0
   private tint!: Phaser.GameObjects.Rectangle
   private pendingReport?: DayReport
@@ -34,7 +42,10 @@ export class World extends Phaser.Scene {
   create(state: GameState) {
     this.state = state
     this.leaving = false
-    this.map = state.place === 'house' ? houseMap() : farmMap()
+    this.mineFloor = state.place === 'mine' ? generateFloor(state.seed, state.mine.floor) : undefined
+    this.map = this.mineFloor ?? (state.place === 'house' ? houseMap() : farmMap())
+    this.mineActors = undefined
+    this.light = undefined
     this.props.clear()
     this.scenery.clear()
     this.plots.clear()
@@ -46,6 +57,11 @@ export class World extends Phaser.Scene {
     this.redrawPlots()
     const position = this.walkable(state.position.x, state.position.y) ? state.position : this.map.spawn
     this.player = new Player(this, position)
+    if (this.mineFloor) {
+      for (const rock of this.mineFloor.rocks) this.drawRock(rock.id)
+      this.mineActors = new MineActors(this, state, this.mineFloor, this.walkable)
+      this.light = this.add.image(this.player.sprite.x, this.player.sprite.y, 'mine-light').setDepth(2500)
+    }
     const camera = this.cameras.main
     camera.setBounds(0, 0, tiles.widthInPixels, tiles.heightInPixels)
     camera.setRoundPixels(true)
@@ -56,12 +72,17 @@ export class World extends Phaser.Scene {
     this.tint = this.add.rectangle(0, 0, 384, 216, 0x1b254d).setOrigin(0).setScrollFactor(0).setDepth(3000)
     ui.showGame(true)
     ui.close()
-    ui.identity.textContent = state.place === 'house' ? 'Farmhouse' : 'Bramble Farm'
+    ui.identity.textContent = state.place === 'house' ? 'Farmhouse'
+      : state.place === 'mine' ? `Hollow Mine · Floor ${state.mine.floor}` : 'Bramble Farm'
     const vitals = element('div', 'vitals')
     this.energy.max = 100
     this.energy.setAttribute('aria-label', 'Stamina')
     vitals.append(this.energyText, this.energy)
-    ui.stats.replaceChildren(this.clockText, vitals, this.gold)
+    const life = element('div', 'vitals life')
+    this.health.max = 100
+    this.health.setAttribute('aria-label', 'Health')
+    life.append(this.healthText, this.health)
+    ui.stats.replaceChildren(this.clockText, vitals, ...(this.mineFloor ? [life] : []), this.gold)
     this.updateClock()
     this.updateGear()
     ui.onAction = () => this.act()
@@ -72,6 +93,10 @@ export class World extends Phaser.Scene {
       this.updateTarget()
     }
     this.updateTarget()
+    if (this.arrivalNote) {
+      ui.toast(this.arrivalNote)
+      this.arrivalNote = ''
+    }
     if (this.pendingReport) {
       this.showReport(this.pendingReport)
       this.pendingReport = undefined
@@ -91,6 +116,11 @@ export class World extends Phaser.Scene {
     const x = Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'))
     const y = Number(keys.has('s') || keys.has('arrowdown')) - Number(keys.has('w') || keys.has('arrowup'))
     this.player.move(x || ui.x, y || ui.y, delta, this.walkable, this.state.energy < 20 ? 37 : 58)
+    if (this.mineActors) {
+      const damage = this.mineActors.update(this.player, this.time.now, delta)
+      this.light?.setPosition(this.player.sprite.x, this.player.sprite.y)
+      if (damage) this.mineDamage(damage)
+    }
     this.updateTarget()
   }
 
@@ -99,7 +129,7 @@ export class World extends Phaser.Scene {
     const tree = prop.kind === 'tree' ? this.state.farm.trees[key] : undefined
     if (tree === 2) return
     if (prop.kind !== 'cottage') this.props.set(key, prop)
-    if (['tree', 'cottage', 'bed', 'shipping', 'store', 'smith'].includes(prop.kind)) {
+    if (['tree', 'cottage', 'bed', 'shipping', 'store', 'smith', 'mineDoor', 'mineExit', 'ladder'].includes(prop.kind)) {
       const x = prop.x * TILE + 8
       const y = prop.y * TILE + 15
       this.scenery.set(key, this.add.image(x, y, tree === 1 ? 'stump' : prop.kind).setOrigin(0.5, 1).setDepth(y))
@@ -121,7 +151,8 @@ export class World extends Phaser.Scene {
     this.target.setPosition(x * TILE, y * TILE).setVisible(this.map.tiles[y]?.[x] !== undefined)
     const kind = this.props.get(pointKey(x, y))?.kind
     const crop = this.state.place === 'farm' && ready(this.state.farm.plots[pointKey(x, y)])
-    const label = kind === 'houseDoor' ? 'Enter' : kind === 'return' ? 'Exit'
+    const label = kind === 'mineDoor' ? 'Enter' : kind === 'mineExit' ? 'Leave' : kind === 'ladder' ? 'Descend'
+      : kind === 'rock' && this.state.gear.selected === 'pickaxe' ? 'Mine' : kind === 'houseDoor' ? 'Enter' : kind === 'return' ? 'Exit'
       : kind === 'bed' ? 'Sleep' : kind === 'shipping' ? 'Ship' : kind === 'store' || kind === 'smith' ? 'Shop'
       : crop ? 'Harvest' : 'Use'
     if (ui.action.textContent !== label) ui.action.textContent = label
@@ -130,7 +161,11 @@ export class World extends Phaser.Scene {
   private act() {
     if (ui.paused || this.leaving) return
     const prop = this.props.get(pointKey(this.frontX(), this.frontY()))
-    if (prop?.kind === 'houseDoor') this.travel('house', 8, 9)
+    if (prop?.kind === 'mineDoor') this.mineEntrance()
+    else if (prop?.kind === 'mineExit') this.travel('farm', 34, 12)
+    else if (prop?.kind === 'ladder') this.descend()
+    else if (this.state.place === 'mine') this.mineAction(prop)
+    else if (prop?.kind === 'houseDoor') this.travel('house', 8, 9)
     else if (prop?.kind === 'return') this.travel('farm', 8, 9)
     else if (prop?.kind === 'bed') this.sleep(false)
     else if (prop?.kind === 'shipping' || prop?.kind === 'store' || prop?.kind === 'smith') {
@@ -169,11 +204,96 @@ export class World extends Phaser.Scene {
     this.scene.restart(this.state)
   }
 
+  private mineEntrance() {
+    const content = element('div', 'stack')
+    const go = (floor: number) => {
+      enterFloor(this.state.mine, floor)
+      this.travel('mine', 3, 9)
+    }
+    content.append(button('Enter floor 1', () => go(1), 'primary'))
+    for (const floor of [5, 10, 15]) {
+      if (this.state.mine.checkpoint >= floor) content.append(button(`Elevator · Floor ${floor}`, () => go(floor)))
+    }
+    const close = () => ui.close()
+    content.append(button('Back', close))
+    ui.onBack = close
+    ui.panel('Hollow Mine', 'A ladder is hiding under a rock on every floor.', content)
+  }
+
+  private descend() {
+    if (this.state.mine.floor === FINAL_FLOOR) {
+      ui.toast('You found the deepest seam in the Hollow.')
+      return
+    }
+    const floor = this.state.mine.floor + 1
+    const prior = this.state.mine.checkpoint
+    enterFloor(this.state.mine, floor)
+    if (this.state.mine.checkpoint > prior) this.arrivalNote = `Elevator checkpoint unlocked · Floor ${floor}`
+    this.travel('mine', 3, 9)
+  }
+
+  private drawRock(id: string) {
+    const rock = this.mineFloor?.rocks.find(candidate => candidate.id === id)
+    if (!rock) return
+    this.scenery.get(id)?.destroy()
+    this.scenery.delete(id)
+    this.props.delete(id)
+    const hit = floorState(this.state.mine).damage[id] ?? 0
+    if (hit >= rock.hardness) {
+      if (rock.ladder) this.addProp({ kind: 'ladder', x: rock.x, y: rock.y })
+      return
+    }
+    const prop: Prop = { kind: 'rock', x: rock.x, y: rock.y, id }
+    this.props.set(id, prop)
+    const y = rock.y * TILE + 8
+    this.scenery.set(id, this.add.image(rock.x * TILE + 8, y, `rock-${rock.loot}-${Number(hit > 0)}`).setDepth(y))
+  }
+
+  private mineAction(prop?: Prop) {
+    if (this.time.now < this.nextAction) return
+    if (this.state.gear.selected === 'sword') {
+      this.nextAction = this.time.now + 340
+      const lost = this.mineActors?.swing(this.player)
+      if (lost) ui.toast(lost)
+      const sword = this.add.graphics().setDepth(2600)
+      sword.lineStyle(2, 0xfbe0a4, .9).beginPath()
+      const facing = this.player.facing
+      const p = this.player.sprite
+      const center = Math.atan2(facing.y, facing.x)
+      sword.arc(p.x, p.y, 19, center - 0.7, center + 0.7).strokePath()
+      this.time.delayedCall(120, () => sword.destroy())
+      return
+    }
+    const rock = prop?.id && this.mineFloor?.rocks.find(candidate => candidate.id === prop.id)
+    if (!rock) { ui.toast('Use the pickaxe on rocks or the sword on creatures.'); return }
+    const result = mineRock(this.state, rock)
+    if (result.cooldown) this.nextAction = this.time.now + result.cooldown
+    if (result.effect) {
+      this.drawRock(rock.id)
+      this.updateTarget()
+      this.updateGear()
+    }
+    ui.toast(result.message)
+  }
+
+  private mineDamage(damage: number) {
+    this.state.mine.health = Math.max(0, this.state.mine.health - damage)
+    this.updateGear()
+    this.cameras.main.shake(110, 0.004)
+    if (this.state.mine.health === 0) {
+      const loss = minePassOut(this.state)
+      this.arrivalNote = `You passed out in the mine and lost ${loss}g.`
+      this.travel('farm', 34, 12)
+    }
+  }
+
   private updateGear() {
     const gear = this.state.gear
     ui.tools.textContent = TOOL_NAMES[gear.selected]
     ui.tools.title = gear.selected === 'seed' ? cropData(gear.seed).label
       : gear.selected === 'water' ? `${gear.water}/${CAPACITY[gear.tiers.water]} water` : 'Cycle tool'
+    this.health.value = this.state.mine.health
+    this.healthText.textContent = `Health ${this.state.mine.health}`
     this.gold.textContent = `${this.state.wallet.gold}g`
     this.energy.value = this.state.energy
     this.energyText.textContent = `Stamina ${this.state.energy}`
@@ -208,7 +328,7 @@ export class World extends Phaser.Scene {
     const clock = this.state.clock
     const date = calendar(clock.day)
     this.clockText.textContent = `${date.season} ${date.dayOfSeason} · ${formatTime(clock.minute)} · ${clock.weather}`
-    this.tint.setAlpha(this.state.place === 'house' ? 0 : eveningTint(clock.minute) + (clock.weather === 'Rain' ? 0.10 : 0))
+    this.tint.setAlpha(this.state.place !== 'farm' ? 0 : eveningTint(clock.minute) + (clock.weather === 'Rain' ? 0.10 : 0))
   }
 
   private sleep(forced: boolean) {

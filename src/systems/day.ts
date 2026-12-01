@@ -10,5 +10,6 @@ export function finishDay(state: GameState, forced: boolean): DayReport {
   ageFarm(state, current.day + 1)
   state.clock = dawn(state.seed, current.day + 1)
   state.energy = forced ? 85 : 100
+  state.mine.health = 100
   return { endedDay: current.day, forced, weather: state.clock.weather, shipping: settleShipping(state) }
 }

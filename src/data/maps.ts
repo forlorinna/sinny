@@ -5,7 +5,7 @@ export const WIDTH = 384
 export const HEIGHT = 216
 export const SPAWN = { x: 11, y: 13 }
 
-export type Place = 'farm' | 'house'
+export type Place = 'farm' | 'house' | 'mine'
 export type Point = { x: number; y: number }
 
 export const Tile = {
@@ -14,7 +14,7 @@ export const Tile = {
 } as const
 export type TileId = typeof Tile[keyof typeof Tile]
 
-export type PropKind = 'tree' | 'cottage' | 'houseDoor' | 'bed' | 'return' | 'shipping' | 'store' | 'smith'
+export type PropKind = 'tree' | 'cottage' | 'houseDoor' | 'bed' | 'return' | 'shipping' | 'store' | 'smith' | 'mineDoor' | 'mineExit' | 'ladder' | 'rock'
 export type Prop = { kind: PropKind; x: number; y: number; id?: string }
 export type WorldMap = { tiles: TileId[][]; props: Prop[]; spawn: Point }
 
@@ -25,6 +25,7 @@ export const pointKey = (x: number, y: number) => `${x},${y}`
 export function farmMap(): WorldMap {
   const props: Prop[] = [
     { kind: 'cottage', x: 8, y: 7 }, { kind: 'houseDoor', x: 8, y: 8 },
+    { kind: 'mineDoor', x: 34, y: 11 },
     { kind: 'shipping', x: 10, y: 11 }, { kind: 'store', x: 23, y: 11 }, { kind: 'smith', x: 28, y: 11 },
   ]
   const tiles = Array.from({ length: 26 }, (_, y) => Array.from({ length: 42 }, (_, x) => {
@@ -32,6 +33,7 @@ export function farmMap(): WorldMap {
     if (inside(x, y, 3, 14, 7, 19) || inside(x, y, 2, 15, 8, 18)) {
       return y === 14 || x === 2 || x === 8 ? Tile.WaterEdge : Tile.Water
     }
+    if (inside(x, y, 32, 9, 36, 10)) return Tile.Wall
     if (inside(x, y, 6, 6, 10, 7)) return Tile.Wall
     if (inside(x, y, 11, 14, 21, 19)) return Tile.Soil
     if ((y === 12 && x >= 7 && x < 40) || (x === 8 && y >= 8 && y < 12)) return Tile.Path
