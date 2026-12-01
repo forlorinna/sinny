@@ -1,0 +1,132 @@
+import type Phaser from 'phaser'
+import { Tile, TILE } from './maps'
+import { random } from '../util/random'
+
+type Brush = (ctx: CanvasRenderingContext2D, box: Box) => void
+type Box = (color: string, x: number, y: number, width: number, height: number) => void
+
+function texture(scene: Phaser.Scene, name: string, width: number, height: number, draw: Brush) {
+  const texture = scene.textures.createCanvas(name, width, height)
+  if (!texture) throw new Error(`Cannot create texture ${name}`)
+  const context = texture.getContext()
+  draw(context, (color, x, y, w, h) => {
+    context.fillStyle = color
+    context.fillRect(x, y, w, h)
+  })
+  texture.refresh()
+  return texture
+}
+
+export function buildArt(scene: Phaser.Scene) {
+  const ground = ['#629658', '#6b9e5e', '#629658', '#c1a473', '#a78359', '#4b8990',
+    '#659c94', '#996a4f', '#422e3b', '#ad8463', '#394c56', '#435762']
+  texture(scene, 'ground', ground.length * TILE, TILE, (_ctx, box) => {
+    ground.forEach((color, index) => {
+      const x = index * TILE
+      box(color, x, 0, 16, 16)
+      if (index <= Tile.Flowers) {
+        box('#49794c', x + 4, 10, 1, 2); box('#79a763', x + 5, 9, 2, 2)
+        box('#58834c', x + 12, 4, 2, 2)
+      }
+      if (index === Tile.Flowers) {
+        box('#f7d48c', x + 4, 4, 2, 2); box('#f3e7b2', x + 10, 10, 2, 2)
+        box('#db9c90', x + 8, 6, 2, 2)
+      }
+      if (index === Tile.Soil || index === Tile.Path) {
+        box(index === Tile.Soil ? '#97744f' : '#aa9267', x + 2, 5, 3, 1)
+        box('#d2ad78', x + 9, 10, 3, 1)
+      }
+      if (index === Tile.Water || index === Tile.WaterEdge) {
+        box('#82b1a5', x + 2, 4, 5, 1); box('#58999b', x + 9, 11, 5, 1)
+      }
+      if (index === Tile.Boards || index === Tile.Floor) {
+        box('#765741', x, 7, 16, 1); box('#765741', x + 6, 8, 1, 8)
+        box('#be9370', x + 2, 3, 4, 1)
+      }
+      if (index === Tile.Wall) {
+        box('#554152', x + 1, 1, 14, 11); box('#695368', x + 3, 2, 8, 1)
+      }
+      if (index >= Tile.Stone) {
+        box('#546775', x + 2, 3, 4, 2); box('#324650', x + 8, 10, 6, 1)
+      }
+    })
+  })
+
+  texture(scene, 'tree', 24, 30, (_ctx, box) => {
+    box('#365e48', 2, 24, 20, 4); box('#8a6049', 10, 17, 5, 11)
+    box('#294d40', 3, 8, 18, 14); box('#294d40', 6, 4, 12, 21)
+    box('#478057', 4, 8, 16, 11); box('#548b58', 7, 3, 11, 13)
+    box('#79a568', 9, 5, 7, 3); box('#60985d', 5, 10, 3, 4)
+    box('#9b7a50', 12, 24, 2, 4)
+  })
+
+  texture(scene, 'cottage', 80, 48, (_ctx, box) => {
+    box('#3a5d44', 0, 42, 80, 6); box('#805343', 5, 23, 70, 22)
+    box('#c89467', 7, 22, 66, 21)
+    for (let y = 25; y < 43; y += 4) box('#ad7657', 8, y, 64, 1)
+    box('#77443c', 59, 1, 8, 15); box('#b86f56', 58, 1, 10, 3)
+    for (let y = 5; y <= 25; y++) {
+      const inset = Math.max(0, 14 - (y - 5))
+      box(y % 4 === 0 ? '#955447' : '#b96c52', inset, y, 80 - inset * 2, 1)
+    }
+    box('#6b403b', 0, 25, 80, 3); box('#df8b60', 2, 25, 76, 1)
+    for (const x of [14, 55]) {
+      box('#714d42', x, 30, 12, 9); box('#f4cf83', x + 2, 31, 8, 6)
+      box('#ad7552', x + 5, 31, 1, 6)
+    }
+    box('#654a47', 34, 27, 13, 17); box('#59674a', 36, 29, 9, 14)
+    box('#f1c981', 42, 36, 2, 2); box('#d1a779', 32, 44, 17, 2)
+  })
+
+  texture(scene, 'bed', 18, 22, (_ctx, box) => {
+    box('#624653', 1, 0, 16, 22); box('#ad8364', 2, 1, 14, 3)
+    box('#f2deb2', 3, 4, 12, 5); box('#8aa473', 2, 9, 14, 10)
+    box('#aec28a', 3, 10, 12, 2); box('#664752', 2, 19, 14, 2)
+  })
+
+  texture(scene, 'player', 8 * 16, 16, (_ctx, box) => {
+    for (let frame = 0; frame < 8; frame++) {
+      const x = frame * 16
+      const direction = frame >> 1
+      const stride = frame & 1
+      box('#254438', x + 2, 13, 12, 2)
+      box('#433f4a', x + 4, 11 + stride, 3, 3); box('#433f4a', x + 9, 12 - stride, 3, 3)
+      box('#566f7d', x + 4, 8, 8, 4); box('#86a2a1', x + 6, 9, 4, 3)
+      box('#ebba90', x + 4, 5, 8, 4); box('#ebba90', x + 3, 9, 2, 2)
+      box('#ebba90', x + 11, 9, 2, 2)
+      if (direction === 3) box('#7c5347', x + 4, 6, 8, 3)
+      else {
+        if (direction !== 2) box('#49333d', x + 5, 7, 1, 1)
+        if (direction !== 1) box('#49333d', x + 10, 7, 1, 1)
+      }
+      box('#e5aa69', x + 5, 1, 6, 4); box('#f0cc82', x + 5, 1, 5, 1)
+      box('#a26950', x + 2, 5, 12, 1); box('#eac588', x + 2, 4, 12, 1)
+    }
+  }).add(0, 0, 0, 0, 16, 16)
+  const player = scene.textures.get('player')
+  for (let frame = 1; frame < 8; frame++) player.add(frame, 0, frame * 16, 0, 16, 16)
+}
+
+export function titleBackdrop(scene: Phaser.Scene) {
+  texture(scene, 'hollow-cover', 384, 216, (_ctx, box) => {
+    box('#334f58', 0, 0, 384, 216)
+    box('#486367', 0, 71, 384, 56)
+    box('#edb77b', 298, 28, 18, 3); box('#edb77b', 292, 31, 30, 27)
+    box('#edb77b', 297, 58, 20, 4); box('#e6aa75', 290, 42, 35, 13)
+    for (let x = 0; x < 384; x++) {
+      const peak = (x + 28) % 119
+      const hill = (x + 51) % 172
+      const y = 100 - Math.floor((59 - Math.abs(peak - 59)) * 0.76)
+      box('#3d595b', x, y, 1, 216 - y)
+      const front = 148 - Math.floor((86 - Math.abs(hill - 86)) * 0.62)
+      box('#426c57', x, front, 1, 216 - front)
+    }
+    const rng = random(81)
+    box('#527f55', 0, 161, 384, 55)
+    for (let i = 0; i < 145; i++) {
+      const x = Math.floor(rng() * 384)
+      const y = 151 + Math.floor(rng() * 65)
+      box(i % 5 ? '#5d8a5b' : '#c8b375', x, y, 2, 1)
+    }
+  })
+}
