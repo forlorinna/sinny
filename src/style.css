@@ -81,3 +81,9 @@ button.primary { background: #e4b472; color: #272c24; border-color: #f5ce90; }
 .shop-row p { margin: .15em 0; color: var(--muted); font-size: .82em; }
 .shop-row button { white-space: nowrap; font-size: .86em; }
 .life { color: #efaea2; }
+.conversation { display: flex; gap: .65em; align-items: center; }
+.conversation p { margin: 0; }
+.conversation img { width: 4.4em; image-rendering: pixelated; border: 1px solid #8fad88; border-radius: 6px; }
+.hearts { color: #f0aa91; letter-spacing: .16em; margin-top: .3em; }
+.complete { color: #a9ce97; }
+.ending-panel { border-color: #e6ba7e; background: #304840; }

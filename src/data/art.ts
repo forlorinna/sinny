@@ -1,6 +1,7 @@
 import type Phaser from 'phaser'
 import { Tile, TILE } from './maps'
 import { ENEMIES, type EnemyId } from './enemies'
+import { NPC_IDS, npcData } from './npcs'
 import { CROP_IDS, cropData } from './crops'
 import { random } from '../util/random'
 
@@ -175,12 +176,37 @@ export function buildArt(scene: Phaser.Scene) {
     box('#d3a568', 1, 5, 18, 4); box('#6c4c3e', 4, 7, 12, 1)
     box('#f4d898', 8, 10, 4, 3); box('#7b7751', 9, 10, 2, 2)
   })
-  for (const [name, color] of [['store', '#938dbe'], ['smith', '#bd765e']]) {
-    texture(scene, name, 24, 28, (_ctx, box) => {
-      box('#355046', 2, 23, 20, 3); box('#747753', 5, 10, 2, 14)
-      box('#747753', 17, 10, 2, 14); box('#f0c394', 9, 12, 6, 5)
-      box(color, 7, 17, 10, 6); box('#b18356', 3, 21, 18, 3)
-      box(color, 1, 5, 22, 6); box('#efcd93', 2, 10, 20, 1)
+  for (const id of NPC_IDS) {
+    const person = npcData(id)
+    texture(scene, `npc-${id}`, 16, 19, (_ctx, box) => {
+      box('#365044', 2, 16, 12, 2); box('#403d49', 5, 15, 6, 2)
+      box(person.color, 4, 9, 8, 6); box('#e8b491', 5, 4, 6, 6)
+      box(person.hair, 4, 2, 8, 4); box(person.hair, 4, 5, 2, 3)
+      box('#4b3944', 9, 7, 1, 1); box('#e9cba0', 7, 10, 2, 3)
+    })
+    texture(scene, `portrait-${id}`, 36, 36, (_ctx, box) => {
+      box('#57766b', 0, 0, 36, 36); box('#648676', 2, 2, 32, 32)
+      box('#40565a', 6, 27, 24, 9); box(person.color, 8, 26, 20, 10)
+      box('#e6b18c', 11, 10, 15, 15); box('#cc8b70', 13, 22, 10, 4)
+      box(person.hair, 9, 7, 19, 6); box(person.hair, 9, 11, 5, 8)
+      box(person.hair, 24, 11, 4, 6); box('#f1c19a', 15, 13, 9, 7)
+      box('#4b3540', 16, 16, 2, 2); box('#4b3540', 22, 16, 2, 2)
+      box('#a66c60', 18, 21, 4, 1); box('#eed4a4', 16, 28, 5, 4)
+    })
+  }
+  for (const name of ['villageGate', 'farmGate', 'board', 'restored-board']) {
+    texture(scene, name, 24, 23, (_ctx, box) => {
+      const board = name === 'board' || name === 'restored-board'
+      box('#5d4b40', 4, 9, 3, 13); box('#5d4b40', 17, 9, 3, 13)
+      box(board ? '#705044' : '#7b5e44', 2, 3, 20, 12)
+      box(board ? '#b58c60' : '#d3ab70', 3, 4, 18, 9)
+      if (board) {
+        box('#f3d795', 6, 6, 6, 5); box('#eee0b5', 14, 6, 4, 4)
+        if (name === 'restored-board') { box('#f3b161', 1, 2, 4, 5); box('#f3b161', 19, 2, 4, 5) }
+      } else {
+        box('#7b5d4b', 7, 8, 10, 2)
+        box('#7b5d4b', name === 'farmGate' ? 7 : 15, 6, 2, 6)
+      }
     })
   }
 

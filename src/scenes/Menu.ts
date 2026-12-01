@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { WORLD_SCENES } from './World'
 import { newGame, readSave, writeSave } from '../systems/save'
 import { button, element, ui } from '../ui/interface'
 
@@ -17,7 +18,7 @@ export class Menu extends Phaser.Scene {
     ui.onBack = () => this.render()
     const options = element('div', 'stack')
     const save = readSave(localStorage)
-    const resume = button('Continue', () => { if (save) this.scene.start('World', save) }, 'primary')
+    const resume = button('Continue', () => { if (save) this.scene.start(WORLD_SCENES[save.place], { state: save }) }, 'primary')
     resume.disabled = !save
     options.append(resume, button('New Game', () => {
       if (save) {
@@ -32,6 +33,6 @@ export class Menu extends Phaser.Scene {
   private startNew() {
     const state = newGame(Date.now() >>> 0)
     writeSave(localStorage, state)
-    this.scene.start('World', state)
+    this.scene.start(WORLD_SCENES.farm, { state })
   }
 }

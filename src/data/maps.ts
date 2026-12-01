@@ -5,7 +5,7 @@ export const WIDTH = 384
 export const HEIGHT = 216
 export const SPAWN = { x: 11, y: 13 }
 
-export type Place = 'farm' | 'house' | 'mine'
+export type Place = 'farm' | 'house' | 'mine' | 'village'
 export type Point = { x: number; y: number }
 
 export const Tile = {
@@ -14,7 +14,7 @@ export const Tile = {
 } as const
 export type TileId = typeof Tile[keyof typeof Tile]
 
-export type PropKind = 'tree' | 'cottage' | 'houseDoor' | 'bed' | 'return' | 'shipping' | 'store' | 'smith' | 'mineDoor' | 'mineExit' | 'ladder' | 'rock'
+export type PropKind = 'tree' | 'cottage' | 'houseDoor' | 'bed' | 'return' | 'shipping' | 'mineDoor' | 'mineExit' | 'ladder' | 'rock' | 'villageGate' | 'farmGate' | 'board' | 'npc'
 export type Prop = { kind: PropKind; x: number; y: number; id?: string }
 export type WorldMap = { tiles: TileId[][]; props: Prop[]; spawn: Point }
 
@@ -26,7 +26,7 @@ export function farmMap(): WorldMap {
   const props: Prop[] = [
     { kind: 'cottage', x: 8, y: 7 }, { kind: 'houseDoor', x: 8, y: 8 },
     { kind: 'mineDoor', x: 34, y: 11 },
-    { kind: 'shipping', x: 10, y: 11 }, { kind: 'store', x: 23, y: 11 }, { kind: 'smith', x: 28, y: 11 },
+    { kind: 'shipping', x: 10, y: 11 }, { kind: 'villageGate', x: 39, y: 12 },
   ]
   const tiles = Array.from({ length: 26 }, (_, y) => Array.from({ length: 42 }, (_, x) => {
     const noise = cellNoise(x, y)
@@ -56,4 +56,22 @@ export function houseMap(): WorldMap {
     tiles, spawn: { x: 8, y: 9 },
     props: [{ kind: 'bed', x: 5, y: 4 }, { kind: 'return', x: 8, y: 10 }],
   }
+}
+
+export function villageMap(restored: boolean): WorldMap {
+  const props: Prop[] = [
+    { kind: 'farmGate', x: 2, y: 12 }, { kind: 'board', x: 18, y: 10 },
+    { kind: 'cottage', x: 10, y: 7 }, { kind: 'cottage', x: 25, y: 7 },
+  ]
+  const tiles = Array.from({ length: 23 }, (_, y) => Array.from({ length: 34 }, (_, x) => {
+    const noise = cellNoise(x + 50, y)
+    if (inside(x, y, 8, 6, 12, 7) || inside(x, y, 23, 6, 27, 7)) return Tile.Wall
+    if ((y === 12 && x > 1 && x < 32) || ((x === 10 || x === 25) && y >= 8 && y < 12)
+      || inside(x, y, 16, 10, 21, 14)) return Tile.Path
+    const edge = x < 2 || y < 4 || x > 30 || y > 19
+    if (edge && noise % 5 === 0) props.push({ kind: 'tree', x, y })
+    if ((restored && inside(x, y, 13, 9, 23, 16) && noise % 3 === 0) || noise % 8 === 0) return Tile.Flowers
+    return noise % 3 === 0 ? Tile.GrassLight : Tile.Grass
+  }))
+  return { tiles, props, spawn: { x: 3, y: 12 } }
 }
