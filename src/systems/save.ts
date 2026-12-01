@@ -1,4 +1,6 @@
 import { SPAWN, type Place, type Point } from '../data/maps'
+import { dawn, PASS_OUT, WAKE, type Clock } from './time'
+import { integer, record } from './validation'
 
 export type Settings = { volume: number }
 export type GameState = {
@@ -6,13 +8,15 @@ export type GameState = {
   seed: number
   place: Place
   position: Point
+  clock: Clock
+  energy: number
 }
 
 export const SAVE_KEY = 'bramble-hollow:rpg'
 export const SETTINGS_KEY = 'bramble-hollow:settings'
 
 export function newGame(seed: number): GameState {
-  return { version: 1, seed, place: 'farm', position: { ...SPAWN } }
+  return { version: 1, seed, place: 'farm', position: { ...SPAWN }, clock: dawn(seed), energy: 100 }
 }
 
 export function readSave(storage: Pick<Storage, 'getItem'>): GameState | null {
@@ -26,6 +30,12 @@ export function readSave(storage: Pick<Storage, 'getItem'>): GameState | null {
     if (Number.isSafeInteger(data.position?.x) && Number.isSafeInteger(data.position?.y)) {
       state.position = data.position!
     }
+    const clock = record(data.clock)
+    if (clock) {
+      state.clock = dawn(state.seed, integer(clock.day, 1, 1))
+      state.clock.minute = integer(clock.minute, WAKE, WAKE, PASS_OUT)
+    }
+    state.energy = integer(data.energy, 100, 0, 100)
     return state
   } catch {
     return null

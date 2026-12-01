@@ -1,7 +1,7 @@
 # Bramble Hollow milestones
 
 - [x] M1 Core scenes, farm, controls, pause, and save
-- [ ] M2 Time, seasons, weather, sleeping, and day summary
+- [x] M2 Time, seasons, weather, sleeping, and day summary
 - [ ] M3 Crops, tool tiers, and stamina
 - [ ] M4 Inventory, store, shipping, and upgrades
 - [ ] M5 Seeded mine, checkpoints, and combat

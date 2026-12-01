@@ -66,3 +66,4 @@ button.primary { background: #e4b472; color: #272c24; border-color: #f5ce90; }
 .title-panel h2 { font-size: clamp(23px, 7cqw, 72px); line-height: .9; }
 #rotate { display: none; position: fixed; bottom: 12%; color: #bdccae; font-size: .9rem; }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: block; } }
+.report-line { margin: .2em 0; color: var(--muted); }
