@@ -14,7 +14,7 @@ export const Tile = {
 } as const
 export type TileId = typeof Tile[keyof typeof Tile]
 
-export type PropKind = 'tree' | 'cottage' | 'houseDoor' | 'bed' | 'return'
+export type PropKind = 'tree' | 'cottage' | 'houseDoor' | 'bed' | 'return' | 'shipping' | 'store' | 'smith'
 export type Prop = { kind: PropKind; x: number; y: number; id?: string }
 export type WorldMap = { tiles: TileId[][]; props: Prop[]; spawn: Point }
 
@@ -25,6 +25,7 @@ export const pointKey = (x: number, y: number) => `${x},${y}`
 export function farmMap(): WorldMap {
   const props: Prop[] = [
     { kind: 'cottage', x: 8, y: 7 }, { kind: 'houseDoor', x: 8, y: 8 },
+    { kind: 'shipping', x: 10, y: 11 }, { kind: 'store', x: 23, y: 11 }, { kind: 'smith', x: 28, y: 11 },
   ]
   const tiles = Array.from({ length: 26 }, (_, y) => Array.from({ length: 42 }, (_, x) => {
     const noise = cellNoise(x, y)

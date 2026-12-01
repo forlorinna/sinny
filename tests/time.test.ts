@@ -18,7 +18,7 @@ describe('calendar and sleep', () => {
   })
   it('applies the overnight penalty and deterministically chooses tomorrow’s weather', () => {
     const state = newGame(77)
-    expect(finishDay(state, true)).toEqual({ endedDay: 1, forced: true, weather: weatherFor(77, 2) })
+    expect(finishDay(state, true)).toMatchObject({ endedDay: 1, forced: true, weather: weatherFor(77, 2) })
     expect(state.energy).toBe(85)
     expect(state.clock.day).toBe(2)
     expect(state.clock.minute).toBe(360)

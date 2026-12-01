@@ -74,3 +74,9 @@ button.primary { background: #e4b472; color: #272c24; border-color: #f5ce90; }
 .details p { margin: .25em 0; color: var(--muted); }
 .vitals { display: flex; justify-content: end; align-items: center; gap: .5em; font-size: .84em; }
 .vitals meter { height: .6em; width: 4em; }
+.notice { z-index: 2; }
+.gold { color: #ffd48a; font-size: .87em; }
+.shop-row { display: flex; align-items: center; gap: .35em; padding: .3em 0; border-bottom: 1px solid #68816a63; }
+.shop-row > div { flex: 1; }
+.shop-row p { margin: .15em 0; color: var(--muted); font-size: .82em; }
+.shop-row button { white-space: nowrap; font-size: .86em; }

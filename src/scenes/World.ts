@@ -5,6 +5,7 @@ import { finishDay, type DayReport } from '../systems/day'
 import { cropData } from '../data/crops'
 import { CAPACITY, TOOL_NAMES, TOOLS } from '../data/tools'
 import { fieldAction, ready } from '../systems/farming'
+import { shippingPanel, smithPanel, storePanel } from '../ui/economy'
 import { bagPanel } from '../ui/bag'
 import { Player } from '../entities/player'
 import { writeSave, type GameState } from '../systems/save'
@@ -18,6 +19,7 @@ export class World extends Phaser.Scene {
   private scenery = new Map<string, Phaser.GameObjects.Image>()
   private plots = new Map<string, Phaser.GameObjects.Image[]>()
   private nextAction = 0
+  private gold = element('div', 'gold')
   private clockText = element('div')
   private energyText = element('span')
   private energy = element('meter')
@@ -59,7 +61,7 @@ export class World extends Phaser.Scene {
     this.energy.max = 100
     this.energy.setAttribute('aria-label', 'Stamina')
     vitals.append(this.energyText, this.energy)
-    ui.stats.replaceChildren(this.clockText, vitals)
+    ui.stats.replaceChildren(this.clockText, vitals, this.gold)
     this.updateClock()
     this.updateGear()
     ui.onAction = () => this.act()
@@ -97,7 +99,7 @@ export class World extends Phaser.Scene {
     const tree = prop.kind === 'tree' ? this.state.farm.trees[key] : undefined
     if (tree === 2) return
     if (prop.kind !== 'cottage') this.props.set(key, prop)
-    if (prop.kind === 'tree' || prop.kind === 'cottage' || prop.kind === 'bed') {
+    if (['tree', 'cottage', 'bed', 'shipping', 'store', 'smith'].includes(prop.kind)) {
       const x = prop.x * TILE + 8
       const y = prop.y * TILE + 15
       this.scenery.set(key, this.add.image(x, y, tree === 1 ? 'stump' : prop.kind).setOrigin(0.5, 1).setDepth(y))
@@ -120,7 +122,8 @@ export class World extends Phaser.Scene {
     const kind = this.props.get(pointKey(x, y))?.kind
     const crop = this.state.place === 'farm' && ready(this.state.farm.plots[pointKey(x, y)])
     const label = kind === 'houseDoor' ? 'Enter' : kind === 'return' ? 'Exit'
-      : kind === 'bed' ? 'Sleep' : crop ? 'Harvest' : 'Use'
+      : kind === 'bed' ? 'Sleep' : kind === 'shipping' ? 'Ship' : kind === 'store' || kind === 'smith' ? 'Shop'
+      : crop ? 'Harvest' : 'Use'
     if (ui.action.textContent !== label) ui.action.textContent = label
   }
 
@@ -130,6 +133,10 @@ export class World extends Phaser.Scene {
     if (prop?.kind === 'houseDoor') this.travel('house', 8, 9)
     else if (prop?.kind === 'return') this.travel('farm', 8, 9)
     else if (prop?.kind === 'bed') this.sleep(false)
+    else if (prop?.kind === 'shipping' || prop?.kind === 'store' || prop?.kind === 'smith') {
+      const open = prop.kind === 'shipping' ? shippingPanel : prop.kind === 'store' ? storePanel : smithPanel
+      open(this.state, () => ui.close(), () => this.updateGear())
+    }
     else if (this.state.place === 'farm') {
       if (this.time.now < this.nextAction) return
       const x = this.frontX(), y = this.frontY()
@@ -167,6 +174,7 @@ export class World extends Phaser.Scene {
     ui.tools.textContent = TOOL_NAMES[gear.selected]
     ui.tools.title = gear.selected === 'seed' ? cropData(gear.seed).label
       : gear.selected === 'water' ? `${gear.water}/${CAPACITY[gear.tiers.water]} water` : 'Cycle tool'
+    this.gold.textContent = `${this.state.wallet.gold}g`
     this.energy.value = this.state.energy
     this.energyText.textContent = `Stamina ${this.state.energy}`
   }
@@ -224,6 +232,9 @@ export class World extends Phaser.Scene {
       ? 'You passed out at 2:00 AM and woke with 15 less stamina.'
       : 'You slept through the night and recovered all your stamina.'))
     content.append(element('p', 'report-line', `Today’s weather is ${report.weather.toLowerCase()}.`))
+    if (report.shipping.count) {
+      content.append(element('p', 'report-line', `You shipped ${report.shipping.count} items and earned ${report.shipping.gold}g.`))
+    }
     const close = () => ui.close()
     content.append(button('Start the day', close, 'primary'))
     ui.onBack = close

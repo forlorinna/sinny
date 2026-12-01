@@ -115,6 +115,20 @@ export function buildArt(scene: Phaser.Scene) {
     box('#f1c981', 42, 36, 2, 2); box('#d1a779', 32, 44, 17, 2)
   })
 
+  texture(scene, 'shipping', 20, 19, (_ctx, box) => {
+    box('#665047', 2, 9, 16, 9); box('#a87850', 3, 8, 14, 7)
+    box('#d3a568', 1, 5, 18, 4); box('#6c4c3e', 4, 7, 12, 1)
+    box('#f4d898', 8, 10, 4, 3); box('#7b7751', 9, 10, 2, 2)
+  })
+  for (const [name, color] of [['store', '#938dbe'], ['smith', '#bd765e']]) {
+    texture(scene, name, 24, 28, (_ctx, box) => {
+      box('#355046', 2, 23, 20, 3); box('#747753', 5, 10, 2, 14)
+      box('#747753', 17, 10, 2, 14); box('#f0c394', 9, 12, 6, 5)
+      box(color, 7, 17, 10, 6); box('#b18356', 3, 21, 18, 3)
+      box(color, 1, 5, 22, 6); box('#efcd93', 2, 10, 20, 1)
+    })
+  }
+
   texture(scene, 'bed', 18, 22, (_ctx, box) => {
     box('#624653', 1, 0, 16, 22); box('#ad8364', 2, 1, 14, 3)
     box('#f2deb2', 3, 4, 12, 5); box('#8aa473', 2, 9, 14, 10)
