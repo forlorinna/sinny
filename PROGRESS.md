@@ -6,5 +6,5 @@
 - [x] M4 Inventory, store, shipping, and upgrades
 - [x] M5 Seeded mine, checkpoints, and combat
 - [x] M6 Village, friendships, quests, and restoration
-- [ ] M7 Audio, effects, settings, tutorials, and save slots
+- [x] M7 Audio, effects, settings, tutorials, and save slots
 - [ ] M8 Docs, license, CI, and release verification

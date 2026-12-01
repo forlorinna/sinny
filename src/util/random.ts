@@ -7,5 +7,7 @@ export function random(seed: number) {
 }
 
 export function cellNoise(x: number, y: number) {
-  return (Math.imul(x + 7, 97) ^ Math.imul(y + 13, 89) ^ Math.imul(x * y, 137)) >>> 0
+  const pair = Math.imul(x + 7, 0x45d9f3b) ^ Math.imul(y + 13, 0x119de1f3)
+  const hash = Math.imul(pair ^ (pair >>> 16), 0x45d9f3b)
+  return (hash ^ (hash >>> 16)) >>> 0
 }

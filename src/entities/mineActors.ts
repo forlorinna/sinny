@@ -50,7 +50,8 @@ export class MineActors {
       const y = sprite.y + (dy * pursuit + enemy.pushY) * dt
       if (this.canMove(x, sprite.y)) sprite.x = x
       if (this.canMove(sprite.x, y)) sprite.y = y
-      sprite.setDepth(sprite.y)
+      const depth = Math.round(sprite.y)
+      if (sprite.depth !== depth) sprite.setDepth(depth)
       enemy.pushX *= 0.82
       enemy.pushY *= 0.82
     }

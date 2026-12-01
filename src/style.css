@@ -87,3 +87,24 @@ button.primary { background: #e4b472; color: #272c24; border-color: #f5ce90; }
 .hearts { color: #f0aa91; letter-spacing: .16em; margin-top: .3em; }
 .complete { color: #a9ce97; }
 .ending-panel { border-color: #e6ba7e; background: #304840; }
+#game canvas { touch-action: none; }
+.overlay { touch-action: pan-y; }
+.overlay:has(.title-panel) {
+  justify-items: start;
+  padding-left: 8%;
+  background: linear-gradient(90deg, #0c192577, #0c192530 73%, transparent);
+}
+.hud-left { display: grid; justify-items: start; gap: .25em; max-width: 43%; }
+.caption, .guidance { background: #192e34e6; border-radius: 5px; padding: .22em .48em; }
+.caption { color: #c7e0b0; font-size: .82em; }
+.guidance { color: #f8e1b1; font-size: .76em; }
+.joystick { width: clamp(48px, calc(13cqw * var(--joystick-size, 1)), 145px); }
+.left-handed .controls { flex-direction: row-reverse; }
+.left-handed .right-controls { grid-template-columns: auto auto; }
+.left-handed .action { grid-column: 1; }
+.left-handed .control { grid-column: 2; }
+.left-handed .control:first-child { grid-row: 1; }
+.left-handed .control:nth-child(2) { grid-row: 2; }
+.checkbox input { width: 1.1em; height: 1.1em; }
+button, .joystick { -webkit-tap-highlight-color: transparent; }
+.right-controls .control { min-height: clamp(34px, 5.1cqw, 55px); }

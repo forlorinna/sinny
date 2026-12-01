@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import { Tile } from '../src/data/maps'
 import { countItem } from '../src/systems/inventory'
 import { defeatEnemy, enterFloor, floorState, generateFloor, minePassOut, mineRock } from '../src/systems/mine'
+import { finishDay } from '../src/systems/day'
 import { newGame } from '../src/systems/save'
 
 it('generates 15 deterministic floors with exactly one ladder on walkable ground each', () => {
@@ -31,4 +32,8 @@ it('records ore, defeated enemies, checkpoints, and a capped pass-out loss', () 
   state.wallet.gold = 3
   expect(minePassOut(state)).toBe(3)
   expect(state.mine.health).toBe(100)
+  finishDay(state, false)
+  expect(state.mine.floors).toEqual({})
+  expect(state.mine.cleared[5]).toBe(true)
+  expect(state.mine.checkpoint).toBe(5)
 })
