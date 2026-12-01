@@ -2,6 +2,10 @@ import Phaser from 'phaser'
 import { farmMap, houseMap, pointKey, TILE, Tile, type Place, type Prop, type WorldMap } from '../data/maps'
 import { advanceClock, calendar, eveningTint, formatTime } from '../systems/time'
 import { finishDay, type DayReport } from '../systems/day'
+import { cropData } from '../data/crops'
+import { CAPACITY, TOOL_NAMES, TOOLS } from '../data/tools'
+import { fieldAction, ready } from '../systems/farming'
+import { bagPanel } from '../ui/bag'
 import { Player } from '../entities/player'
 import { writeSave, type GameState } from '../systems/save'
 import { button, element, ui } from '../ui/interface'
@@ -11,6 +15,12 @@ export class World extends Phaser.Scene {
   private map!: WorldMap
   private player!: Player
   private props = new Map<string, Prop>()
+  private scenery = new Map<string, Phaser.GameObjects.Image>()
+  private plots = new Map<string, Phaser.GameObjects.Image[]>()
+  private nextAction = 0
+  private clockText = element('div')
+  private energyText = element('span')
+  private energy = element('meter')
   private elapsed = 0
   private tint!: Phaser.GameObjects.Rectangle
   private pendingReport?: DayReport
@@ -24,10 +34,14 @@ export class World extends Phaser.Scene {
     this.leaving = false
     this.map = state.place === 'house' ? houseMap() : farmMap()
     this.props.clear()
+    this.scenery.clear()
+    this.plots.clear()
+    this.nextAction = 0
     const tiles = this.make.tilemap({ data: this.map.tiles, tileWidth: TILE, tileHeight: TILE })
     const set = tiles.addTilesetImage('ground', 'ground', TILE, TILE, 0, 0, 0)!
     tiles.createLayer(0, set, 0, 0)!.setDepth(-2)
     this.map.props.forEach(prop => this.addProp(prop))
+    this.redrawPlots()
     const position = this.walkable(state.position.x, state.position.y) ? state.position : this.map.spawn
     this.player = new Player(this, position)
     const camera = this.cameras.main
@@ -41,10 +55,20 @@ export class World extends Phaser.Scene {
     ui.showGame(true)
     ui.close()
     ui.identity.textContent = state.place === 'house' ? 'Farmhouse' : 'Bramble Farm'
+    const vitals = element('div', 'vitals')
+    this.energy.max = 100
+    this.energy.setAttribute('aria-label', 'Stamina')
+    vitals.append(this.energyText, this.energy)
+    ui.stats.replaceChildren(this.clockText, vitals)
     this.updateClock()
+    this.updateGear()
     ui.onAction = () => this.act()
     ui.onMenu = () => this.pause()
-    ui.onCycle = () => ui.toast('Tools are stored in the farmhouse.')
+    ui.onCycle = () => {
+      this.state.gear.selected = TOOLS[(TOOLS.indexOf(this.state.gear.selected) + 1) % TOOLS.length]
+      this.updateGear()
+      this.updateTarget()
+    }
     this.updateTarget()
     if (this.pendingReport) {
       this.showReport(this.pendingReport)
@@ -64,16 +88,19 @@ export class World extends Phaser.Scene {
     const keys = ui.keys
     const x = Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'))
     const y = Number(keys.has('s') || keys.has('arrowdown')) - Number(keys.has('w') || keys.has('arrowup'))
-    this.player.move(x || ui.x, y || ui.y, delta, this.walkable)
+    this.player.move(x || ui.x, y || ui.y, delta, this.walkable, this.state.energy < 20 ? 37 : 58)
     this.updateTarget()
   }
 
   private addProp(prop: Prop) {
-    if (prop.kind !== 'cottage') this.props.set(pointKey(prop.x, prop.y), prop)
+    const key = pointKey(prop.x, prop.y)
+    const tree = prop.kind === 'tree' ? this.state.farm.trees[key] : undefined
+    if (tree === 2) return
+    if (prop.kind !== 'cottage') this.props.set(key, prop)
     if (prop.kind === 'tree' || prop.kind === 'cottage' || prop.kind === 'bed') {
       const x = prop.x * TILE + 8
       const y = prop.y * TILE + 15
-      this.add.image(x, y, prop.kind).setOrigin(0.5, 1).setDepth(y)
+      this.scenery.set(key, this.add.image(x, y, tree === 1 ? 'stump' : prop.kind).setOrigin(0.5, 1).setDepth(y))
     }
   }
 
@@ -91,7 +118,9 @@ export class World extends Phaser.Scene {
     const y = this.frontY()
     this.target.setPosition(x * TILE, y * TILE).setVisible(this.map.tiles[y]?.[x] !== undefined)
     const kind = this.props.get(pointKey(x, y))?.kind
-    const label = kind === 'houseDoor' ? 'Enter' : kind === 'return' ? 'Exit' : kind === 'bed' ? 'Sleep' : 'Use'
+    const crop = this.state.place === 'farm' && ready(this.state.farm.plots[pointKey(x, y)])
+    const label = kind === 'houseDoor' ? 'Enter' : kind === 'return' ? 'Exit'
+      : kind === 'bed' ? 'Sleep' : crop ? 'Harvest' : 'Use'
     if (ui.action.textContent !== label) ui.action.textContent = label
   }
 
@@ -101,7 +130,28 @@ export class World extends Phaser.Scene {
     if (prop?.kind === 'houseDoor') this.travel('house', 8, 9)
     else if (prop?.kind === 'return') this.travel('farm', 8, 9)
     else if (prop?.kind === 'bed') this.sleep(false)
-    else ui.toast('Face a doorway or an object and press Use.')
+    else if (this.state.place === 'farm') {
+      if (this.time.now < this.nextAction) return
+      const x = this.frontX(), y = this.frontY()
+      const key = pointKey(x, y)
+      const tile = this.map.tiles[y]?.[x]
+      const target = prop?.kind === 'tree' ? 'tree' : tile === Tile.Soil ? 'soil'
+        : tile === Tile.Water || tile === Tile.WaterEdge ? 'water' : 'other'
+      const result = fieldAction(this.state, key, target)
+      if (result.cooldown) this.nextAction = this.time.now + result.cooldown
+      if (result.effect) {
+        if (result.effect === 'wood' && prop) {
+          this.scenery.get(key)?.destroy()
+          this.scenery.delete(key)
+          this.props.delete(key)
+          this.addProp(prop)
+        }
+        if (target === 'soil') this.drawPlot(key, x, y)
+        this.updateGear()
+        this.updateTarget()
+      }
+      ui.toast(result.message)
+    } else ui.toast('Face the bed to sleep or the doorway to go outside.')
   }
 
   private travel(place: Place, x: number, y: number) {
@@ -112,15 +162,50 @@ export class World extends Phaser.Scene {
     this.scene.restart(this.state)
   }
 
+  private updateGear() {
+    const gear = this.state.gear
+    ui.tools.textContent = TOOL_NAMES[gear.selected]
+    ui.tools.title = gear.selected === 'seed' ? cropData(gear.seed).label
+      : gear.selected === 'water' ? `${gear.water}/${CAPACITY[gear.tiers.water]} water` : 'Cycle tool'
+    this.energy.value = this.state.energy
+    this.energyText.textContent = `Stamina ${this.state.energy}`
+  }
+
+  private redrawPlots() {
+    if (this.state.place !== 'farm') return
+    for (const key of Object.keys(this.state.farm.plots)) {
+      const [x, y] = key.split(',').map(Number)
+      if (this.map.tiles[y]?.[x] === Tile.Soil) this.drawPlot(key, x, y)
+    }
+  }
+
+  private drawPlot(key: string, x: number, y: number) {
+    for (const image of this.plots.get(key) ?? []) image.destroy()
+    const plot = this.state.farm.plots[key]
+    if (!plot) return
+    const left = x * TILE
+    const top = y * TILE
+    const wet = plot.wet || this.state.clock.weather === 'Rain'
+    const images = [this.add.image(left, top, wet ? 'tilled-wet' : 'tilled').setOrigin(0).setDepth(-1.5)]
+    if (plot.crop) {
+      const crop = cropData(plot.crop)
+      const stage = Math.min(3, Math.floor(plot.age / crop.days * 3))
+      const texture = plot.dead ? 'crop-dead' : `crop-${plot.crop}-${stage}`
+      images.push(this.add.image(left, top, texture).setOrigin(0).setDepth(-1.25))
+    }
+    this.plots.set(key, images)
+  }
+
   private updateClock() {
     const clock = this.state.clock
     const date = calendar(clock.day)
-    ui.stats.textContent = `${date.season} ${date.dayOfSeason} · ${formatTime(clock.minute)} · ${clock.weather}`
+    this.clockText.textContent = `${date.season} ${date.dayOfSeason} · ${formatTime(clock.minute)} · ${clock.weather}`
     this.tint.setAlpha(this.state.place === 'house' ? 0 : eveningTint(clock.minute) + (clock.weather === 'Rain' ? 0.10 : 0))
   }
 
   private sleep(forced: boolean) {
     const report = finishDay(this.state, forced)
+    this.updateGear()
     this.elapsed = 0
     if (forced) {
       this.pendingReport = report
@@ -158,6 +243,7 @@ export class World extends Phaser.Scene {
     ui.onBack = resume
     const options = element('div', 'stack')
     options.append(button('Resume', resume, 'primary'),
+      button('Backpack', () => bagPanel(this.state, () => this.pause(), () => this.updateGear())),
       button('Settings', () => ui.settingsPanel(() => this.pause())),
       button('Save', () => ui.toast(this.save() ? 'Farm saved.' : 'The save could not be written.')),
       button('Save & quit to menu', () => {

@@ -67,3 +67,10 @@ button.primary { background: #e4b472; color: #272c24; border-color: #f5ce90; }
 #rotate { display: none; position: fixed; bottom: 12%; color: #bdccae; font-size: .9rem; }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: block; } }
 .report-line { margin: .2em 0; color: var(--muted); }
+.wide-panel { width: min(84%, 48em); }
+.bag-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25em; }
+.bag-grid button, .bag-empty { font-size: .81em; padding: .25em; min-height: 2.4em; }
+.bag-empty { display: grid; place-items: center; border: 1px dashed #68816a83; border-radius: 5px; color: #9cb597; }
+.details p { margin: .25em 0; color: var(--muted); }
+.vitals { display: flex; justify-content: end; align-items: center; gap: .5em; font-size: .84em; }
+.vitals meter { height: .6em; width: 4em; }

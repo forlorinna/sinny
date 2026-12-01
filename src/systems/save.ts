@@ -1,6 +1,8 @@
 import { SPAWN, type Place, type Point } from '../data/maps'
 import { dawn, PASS_OUT, WAKE, type Clock } from './time'
 import { integer, record } from './validation'
+import { freshEquipment, freshFarm, readEquipment, readFarm, type Equipment, type Farm } from './farming'
+import { addItem, createBag, readBag, type Bag } from './inventory'
 
 export type Settings = { volume: number }
 export type GameState = {
@@ -10,13 +12,22 @@ export type GameState = {
   position: Point
   clock: Clock
   energy: number
+  farm: Farm
+  gear: Equipment
+  bag: Bag
 }
 
 export const SAVE_KEY = 'bramble-hollow:rpg'
 export const SETTINGS_KEY = 'bramble-hollow:settings'
 
 export function newGame(seed: number): GameState {
-  return { version: 1, seed, place: 'farm', position: { ...SPAWN }, clock: dawn(seed), energy: 100 }
+  const bag = createBag()
+  addItem(bag, 'seed:turnip', 10)
+  addItem(bag, 'seed:sweetpea', 4)
+  return {
+    version: 1, seed, place: 'farm', position: { ...SPAWN }, clock: dawn(seed), energy: 100,
+    farm: freshFarm(), gear: freshEquipment(), bag,
+  }
 }
 
 export function readSave(storage: Pick<Storage, 'getItem'>): GameState | null {
@@ -36,6 +47,9 @@ export function readSave(storage: Pick<Storage, 'getItem'>): GameState | null {
       state.clock.minute = integer(clock.minute, WAKE, WAKE, PASS_OUT)
     }
     state.energy = integer(data.energy, 100, 0, 100)
+    state.farm = readFarm(data.farm)
+    state.gear = readEquipment(data.gear)
+    state.bag = readBag(data.bag) ?? state.bag
     return state
   } catch {
     return null

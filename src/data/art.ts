@@ -1,11 +1,12 @@
 import type Phaser from 'phaser'
 import { Tile, TILE } from './maps'
+import { CROP_IDS, cropData } from './crops'
 import { random } from '../util/random'
 
 type Brush = (ctx: CanvasRenderingContext2D, box: Box) => void
 type Box = (color: string, x: number, y: number, width: number, height: number) => void
 
-function texture(scene: Phaser.Scene, name: string, width: number, height: number, draw: Brush) {
+export function texture(scene: Phaser.Scene, name: string, width: number, height: number, draw: Brush) {
   const texture = scene.textures.createCanvas(name, width, height)
   if (!texture) throw new Error(`Cannot create texture ${name}`)
   const context = texture.getContext()
@@ -58,6 +59,42 @@ export function buildArt(scene: Phaser.Scene) {
     box('#478057', 4, 8, 16, 11); box('#548b58', 7, 3, 11, 13)
     box('#79a568', 9, 5, 7, 3); box('#60985d', 5, 10, 3, 4)
     box('#9b7a50', 12, 24, 2, 4)
+  })
+
+  texture(scene, 'stump', 16, 16, (_ctx, box) => {
+    box('#3d6047', 2, 12, 12, 3); box('#78533e', 4, 6, 9, 8)
+    box('#b48958', 3, 5, 11, 4); box('#d1a66c', 6, 6, 5, 1)
+  })
+
+  for (const wet of [false, true]) {
+    texture(scene, wet ? 'tilled-wet' : 'tilled', 16, 16, (_ctx, box) => {
+      box(wet ? '#60493f' : '#77523c', 0, 0, 16, 16)
+      box(wet ? '#6f5347' : '#926749', 1, 1, 14, 14)
+      for (const y of [4, 8, 12]) box(wet ? '#554841' : '#73513e', 2, y, 12, 1)
+    })
+  }
+  for (const id of CROP_IDS) {
+    for (let stage = 0; stage < 4; stage++) {
+      texture(scene, `crop-${id}-${stage}`, 16, 16, (_ctx, box) => {
+        if (stage === 0) {
+          box('#e0b475', 7, 8, 2, 2); box('#b78954', 5, 10, 2, 1)
+          return
+        }
+        const top = 10 - stage * 2
+        box('#3d563e', 4, 12, 8, 2)
+        box('#476742', 7, top, 2, 13 - top)
+        box('#88ad63', 4, top + 3, 4, 2); box('#a7c77b', 8, top, 4, 2)
+        if (stage >= 2) box('#77a45b', 9, top + 4, 4, 2)
+        if (stage === 3) {
+          box(cropData(id).color, 5, 8, 6, 4); box('#f5e7b4', 6, 8, 2, 1)
+          box(cropData(id).color, 6, 12, 4, 1)
+        }
+      })
+    }
+  }
+  texture(scene, 'crop-dead', 16, 16, (_ctx, box) => {
+    box('#66514a', 5, 12, 6, 2); box('#b18a58', 7, 7, 2, 6)
+    box('#ae895f', 4, 6, 4, 2); box('#a3805d', 9, 9, 4, 2)
   })
 
   texture(scene, 'cottage', 80, 48, (_ctx, box) => {
