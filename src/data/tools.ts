@@ -1,0 +1,10 @@
+export const TOOLS = ['hoe', 'seed', 'water', 'axe', 'pickaxe', 'sword'] as const
+export type Tool = typeof TOOLS[number]
+export type UpgradeableTool = Exclude<Tool, 'seed' | 'sword'>
+export type Tier = 0 | 1 | 2
+export const TOOL_NAMES: Record<Tool, string> = { hoe: 'Hoe', seed: 'Seeds', water: 'Water', axe: 'Axe', pickaxe: 'Pickaxe', sword: 'Sword' }
+export const TIERS = ['Basic', 'Copper', 'Iron'] as const
+export const UPGRADEABLE = ['hoe', 'water', 'axe', 'pickaxe'] as const
+export const CAPACITY = [12, 20, 32] as const
+export const COOLDOWN = [330, 245, 170] as const
+export const ENERGY_COST = [3, 2, 1] as const
